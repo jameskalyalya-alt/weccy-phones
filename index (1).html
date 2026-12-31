@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Weccy Phones & Accessories</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+body{margin:0}[hidden]{display:none!important}
+/* layout: kichwa, orodha, tabo 5 chini, fomu kwenye karatasi ya chini */
+:root{--bg:#f2f5f7;--card:#fff;--fg:#0f1c24;--mut:#566873;--line:#d5dee3;--acc:#00706b;--on:#fff;--bad:#b3261e;--warn:#8a5300}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1418;--card:#152127;--fg:#e8f0f2;--mut:#9db0b9;--line:#2a3b43;--acc:#4fd1c5;--on:#05201e;--bad:#ff8a80;--warn:#f2bd66;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c1418;--card:#152127;--fg:#e8f0f2;--mut:#9db0b9;--line:#2a3b43;--acc:#4fd1c5;--on:#05201e;--bad:#ff8a80;--warn:#f2bd66;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:90px}
+h1,h2,.big{font-family:'Space Grotesk',system-ui,sans-serif;margin:0}
+h1{font-size:20px}h2{font-size:17px;margin:16px 0 8px}
+.wrap{max-width:560px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-block:14px}
+button,input,select,textarea,a.btn{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;min-height:44px}
+button,a.btn{cursor:pointer;font-weight:600;text-decoration:none;display:inline-block;text-align:center}
+.pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.del{color:var(--bad)}
+input,select,textarea{width:100%;font-weight:400}
+label{display:block;font-size:13px;color:var(--mut);margin-top:10px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.row>*{min-width:0;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.mut{color:var(--mut);font-size:13px}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.big{font-size:22px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid>*{min-width:0}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
+nav button{border:0;padding:8px 0;font-size:13px;color:var(--mut)}
+nav button[aria-current=true]{color:var(--acc);box-shadow:inset 0 3px var(--acc)}
+#sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:5;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+#toast{position:fixed;bottom:90px;left:16px;right:16px;margin:auto;max-width:400px;background:var(--fg);color:var(--bg);padding:12px;border-radius:8px;text-align:center;z-index:9}
+pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>WECCY PHONES &amp; ACCESSORIES</h1><div class="mut">Simu · Accessories</div></div><button data-a="role" id="who"></button></header>
+<main id="main"></main>
+</div>
+<nav id="nav"></nav>
+<div id="sheet" hidden><div class="wrap" id="sb"></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyDZyRTKNiKFCZfVtY0wPMZ00tF-9BOMnyU",authDomain:"weccy-phones.firebaseapp.com",projectId:"weccy-phones",storageBucket:"weccy-phones.firebasestorage.app",messagingSenderId:"81187050917",appId:"1:81187050917:web:a1c63527838fdc5f70444c"};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),db=firebase.firestore();
+db.enablePersistence().catch(()=>{});
+const blank=()=>({p:[],s:[],q:[],o:[],c:[],st:[],cost:{},sc:{},staff:'',boss:false});
+let D=blank(),subs=[],busy=false;
+const ref=(c,i)=>db.collection(c).doc(i);
+const fail=e=>toast(e&&e.code==='permission-denied'?'Huna ruhusa ya kufanya hili':e&&e.code==='unavailable'?'Hakuna mtandao. Jaribu tena.':(e&&e.message)||'Imeshindikana');
+const send=p=>p.catch(fail);
+const tx=async fn=>{if(busy)return false;busy=true;try{await db.runTransaction(fn);return true}catch(e){fail(e);return false}finally{busy=false}};
+const stop=m=>{throw new Error(m)};
+let tab='uza',find='',F={},cart=[],mode='sale',fromQ=null,range=1,view=null;
+const $=i=>document.getElementById(i),owner=()=>D.boss,who=()=>D.boss?'Mmiliki':D.staff;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>Math.max(0,Math.round(+String(v||'').replace(/[, ]/g,'')||0));
+const tsh=n=>'TSh '+Math.round(n).toLocaleString('en-US');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const day=(d=new Date())=>{d=new Date(d);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const costOf=id=>D.cost[id]||0;
+const saleCost=s=>D.sc[s.id]??s.items.reduce((a,i)=>a+costOf(i.pid)*i.qty,0);
+let tt;function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)}
+const qty=p=>p.type==='simu'?p.imeis.length:p.qty;
+const pname=p=>[p.brand,p.name,p.storage,p.color,p.type==='simu'?p.cond:''].filter(Boolean).join(' ');
+const prod=i=>D.p.find(p=>p.id===i);
+const bal=s=>s.total-s.paid;
+const btn=(a,l,id='',c='')=>`<button type="button" class="${c}" data-a="${a}" data-id="${id}">${l}</button>`;
+const empty=m=>`<div class="card mut">${m}</div>`;
+const inp=(k,l,extra='')=>`<label for="f_${k}">${l}</label><input id="f_${k}" data-f="${k}" value="${esc(F[k])}" ${extra}>`;
+const sel=(k,l,opts)=>`<label for="f_${k}">${l}</label><select id="f_${k}" data-f="${k}">${opts.map(o=>`<option value="${esc(o[0])}" ${String(F[k])===String(o[0])?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+
+const ckey=(n,p)=>String(p||'').replace(/\D/g,'').slice(-9)||String(n||'').trim().toLowerCase();
+function custs(){const m=new Map();[...D.c,...D.o,...D.q,...D.s].forEach(x=>{const n=String(x.name||x.cust||'').trim();if(n)m.set(ckey(n,x.phone),{name:n,phone:x.phone||''})});return [...m].map(([k,v])=>({...v,k})).sort((a,b)=>a.name.localeCompare(b.name))}
+const custPick=()=>{const l=custs();return l.length?sel('who','Chagua mteja aliyehifadhiwa',[['','Mteja mpya…'],...l.map(c=>[c.k,c.name+(c.phone?' · '+c.phone:'')])]):''};
+const dep=q=>(q.pays||[]).reduce((a,p)=>a+p.a,0);
+function render(){
+ $('who').textContent=who();
+ $('nav').innerHTML=[['uza','Uza'],['quote','Quote'],['stoku','Stoku'],['madeni','Madeni'],['zaidi','Zaidi']].map(t=>`<button data-a="tab" data-id="${t[0]}" aria-current="${tab===t[0]}">${t[1]}</button>`).join('');
+ let h='';
+ if(tab==='uza'){
+  const t=D.s.filter(s=>day(s.date)===day()&&(owner()||s.by===who()));
+  h=btn('newsale','+ Uza bidhaa','','pri')+`<div class="card" style="margin-top:10px"><div class="mut">Mauzo ya leo</div><div class="big">${tsh(t.reduce((a,s)=>a+s.total,0))}</div></div><h2>Mauzo ya karibuni</h2>`+
+  (D.s.slice(-30).reverse().map(s=>`<div class="card"><div class="row"><b>#${s.n} ${esc(s.cust||'Mteja')}</b><b>${tsh(s.total)}</b></div><div class="mut">${day(s.date)} · ${esc(s.method)} · ${esc(s.by)}${bal(s)>0?` · <span class="bad">deni ${tsh(bal(s))}</span>`:''}</div><div class="acts">${btn('receipt','Risiti',s.id)}${owner()?btn('delsale','Futa',s.id,'del'):''}</div></div>`).join('')||empty('Bado hakuna mauzo. Ongeza bidhaa kwenye Stoku, kisha bonyeza “Uza bidhaa”.'));
+ }
+ if(tab==='quote'){
+  h=btn('newquote','+ Tengeneza quote','','pri')+'<h2>Quote</h2>'+(D.q.slice().reverse().map(q=>{const st=q.done?'Imeuzwa':q.until<day()&&!dep(q)?'Imeisha muda':'Inasubiri';return `<div class="card"><div class="row"><b>Q${q.n} ${esc(q.cust||'Mteja')}</b><b>${tsh(q.total)}</b></div><div class="mut">Hadi ${esc(q.until)} · ${st} · ${esc(q.by)}${dep(q)&&!q.done?`<br>Amelipa ${tsh(dep(q))} · <b class="bad">bado ${tsh(q.total-dep(q))}</b>`:''}</div><div class="acts">${btn('showq','Tuma',q.id)}${st==='Inasubiri'?btn('convert','Geuza kuwa mauzo',q.id,'pri'):''}${st==='Inasubiri'&&dep(q)<q.total?btn('qpay','Pokea malipo',q.id):''}${owner()?btn('delq','Futa',q.id,'del'):''}</div></div>`}).join('')||empty('Quote utakazotengeneza zitaonekana hapa.'));
+ }
+ if(tab==='stoku'){
+  h=btn('newprod','+ Ongeza bidhaa','','pri')+`<label for="find">Tafuta</label><input id="find" value="${esc(find)}" placeholder="Jina, brand au IMEI"><div id="list" style="margin-top:8px">${stockList()}</div>`;
+ }
+ if(tab==='madeni'){
+  const d=D.s.filter(s=>bal(s)>0);
+  h=`<div class="card"><div class="mut">Jumla ya madeni</div><div class="big">${tsh(d.reduce((a,s)=>a+bal(s),0))}</div></div>`+(d.map(s=>`<div class="card"><div class="row"><b>${esc(s.cust)}</b><b class="bad">${tsh(bal(s))}</b></div><div class="mut">${esc(s.phone)} · risiti #${s.n} · kulipa ${esc(s.due||'haijapangwa')}${s.due&&s.due<day()?' <b class="bad">(amechelewa)</b>':''}</div><div class="acts">${btn('pay','Pokea malipo',s.id,'pri')}${btn('receipt','Historia',s.id)}</div></div>`).join('')||empty('Hakuna deni. Mauzo ya deni yataonekana hapa.'));
+ }
+ if(tab==='zaidi'){
+  h=`<h2>Wateja</h2>${btn('newcust','+ Ongeza mteja')}<div style="margin-top:8px">${custs().map(c=>{const debt=D.s.filter(s=>ckey(s.cust,s.phone)===c.k).reduce((a,s)=>a+bal(s),0);return `<div class="card"><div class="row"><b>${esc(c.name)}</b>${btn('showcust','Historia',c.k)}</div><div class="mut">${esc(c.phone)}${debt?` · <span class="bad">deni ${tsh(debt)}</span>`:''}</div></div>`}).join('')||empty('Majina ya wateja yatahifadhiwa hapa.')}</div><h2>Warranty</h2><div class="card"><label for="imei" style="margin:0">Andika IMEI</label><input id="imei" inputmode="numeric"><div class="acts">${btn('warranty','Tafuta')}</div><div id="wres"></div></div>`;
+  h+=`<h2>Oda za wateja</h2>${btn('neworder','+ Andika oda')}<div style="margin-top:8px">`+(D.o.map(o=>`<div class="card"><b>${esc(o.cust)}</b> <span class="mut">${esc(o.phone)}</span><div>${esc(o.what)}</div><div class="acts">${btn('delo','Imekamilika',o.id)}</div></div>`).join('')||empty('Hakuna oda inayosubiri.'))+'</div>';
+  if(owner()){
+   const from=new Date();from.setDate(from.getDate()-range+1);const s=D.s.filter(x=>day(x.date)>=day(from));
+   const rev=s.reduce((a,x)=>a+x.total,0),cost=s.reduce((a,x)=>a+saleCost(x),0);
+   const val=D.p.reduce((a,p)=>a+costOf(p.id)*qty(p),0),top={};s.forEach(x=>x.items.forEach(i=>top[i.name]=(top[i.name]||0)+i.qty));
+   const nocost=s.some(x=>x.items.some(i=>!costOf(i.pid)&&!(x.id in D.sc)));
+   h+=`<h2>Ripoti</h2><div class="acts" style="margin-bottom:8px">${[[1,'Leo'],[7,'Siku 7'],[30,'Siku 30']].map(r=>btn('range',r[1],r[0],range===r[0]?'pri':'')).join('')}</div><div class="grid">${[['Mauzo',rev],['Faida',rev-cost],['Thamani ya stoku',val],['Madeni',D.s.reduce((a,x)=>a+bal(x),0)]].map(c=>`<div class="card"><div class="mut">${c[0]}</div><b>${tsh(c[1])}</b></div>`).join('')}</div>${nocost?'<div class="warn">Kuna bidhaa zimeuzwa bila bei ya kununua, kwa hiyo faida inaonekana kubwa kuliko halisi.</div>':''}<div class="card"><b>Zinazotoka sana</b>${Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>`<div class="row"><span>${esc(e[0])}</span><span>${e[1]}</span></div>`).join('')||'<div class="mut">Bado</div>'}</div>`;
+   h+=`<h2>Mipangilio</h2><div class="acts">${btn('backup','Nakala ya data')}</div><h2>Wafanyakazi</h2>${btn('newstaff','+ Ruhusu mfanyakazi')}<div style="margin-top:8px">${D.st.map(x=>`<div class="card"><div class="row"><span><b>${esc(x.name)}</b><br><span class="mut">${esc(x.id)}</span></span>${btn('delstaff','Ondoa',x.id,'del')}</div></div>`).join('')||empty('Bado hujaruhusu mfanyakazi.')}</div>`;
+  }
+ }
+ $('main').innerHTML=h;
+}
+function stockList(){
+ const f=find.toLowerCase();
+ return D.p.filter(p=>(pname(p)+' '+p.imeis.join(' ')).toLowerCase().includes(f)).map(p=>{const n=qty(p);return `<div class="card"><div class="row"><b>${esc(pname(p))}</b><b>${p.price?tsh(p.price):'<span class="warn">Haina bei</span>'}</b></div><div class="mut">Zipo: <b class="${n<=p.low?'bad':''}">${n}${n<=p.low?' (inaisha)':''}</b>${owner()?` · kununua ${tsh(costOf(p.id))}`:''}${p.log?` · ${esc(p.log)}`:''}</div><div class="acts">${btn('addstock','+ Stoku',p.id)}${owner()?btn('editprod','Bei / hariri',p.id)+btn('delprod','Futa',p.id,'del'):''}</div></div>`}).join('')||empty('Hakuna bidhaa hapa. Bonyeza “Ongeza bidhaa” kuanza.');
+}
+
+/* karatasi */
+function open(v){view=v;drawSheet();$('sheet').hidden=false;$('sheet').scrollTop=0}
+function close(){$('sheet').hidden=true;view=null;render()}
+function drawSheet(){const y=$('sheet').scrollTop;$('sb').innerHTML=`<header><h1>${view.title}</h1>${btn('close','Funga')}</header>`+view.body();$('sheet').scrollTop=y}
+function confirmSheet(msg,fn){open({title:'Thibitisha',body:()=>`<p>${msg}</p>`+btn('ok','Ndiyo, endelea','','pri'),ok:async()=>{if(await fn()!==false)close()}})}
+
+/* bidhaa */
+function prodForm(p){
+ F=p?{...p,cost:costOf(p.id)}:{type:'simu',cond:'Mpya',low:2,warranty:0};F.new='';
+ open({title:p?'Hariri bidhaa':'Bidhaa mpya',body:()=>(p?'':sel('type','Aina',[['simu','Simu (kwa IMEI)'],['acc','Accessory (kwa idadi)']]))+inp('brand','Brand (mf. Samsung)')+inp('name','Model au jina')+
+ (F.type==='simu'?inp('storage','Storage (mf. 128GB)')+inp('color','Rangi')+sel('cond','Hali',[['Mpya','Mpya'],['Used','Used']])+sel('warranty','Warranty',[[0,'Hakuna'],[1,'Mwezi 1'],[3,'Miezi 3'],[6,'Miezi 6'],[12,'Miezi 12']]):'')+
+ (p?'':F.type==='simu'?`<label for="f_new">IMEI (moja kila mstari)</label><textarea id="f_new" data-f="new" rows="4" inputmode="numeric">${esc(F.new)}</textarea>`:inp('new','Idadi','inputmode="numeric"'))+
+ (owner()?inp('cost','Bei ya kununua','inputmode="numeric"')+inp('price','Bei ya kuuza','inputmode="numeric"'):'<p class="mut">Bei ataweka mmiliki.</p>')+
+ inp('low','Toa tahadhari zikibaki','inputmode="numeric"')+`<div class="acts">${btn('ok','Hifadhi','','pri')}</div>`,
+ ok:async()=>{
+  if(!String(F.name||'').trim())return toast('Andika model au jina');
+  const type=p?p.type:F.type,x={};
+  ['brand','name','storage','color','cond'].forEach(k=>x[k]=String(F[k]||'').trim());
+  x.warranty=num(F.warranty);x.low=num(F.low);if(owner())x.price=num(F.price);
+  if(p){send(ref('products',p.id).update(x));send(ref('costs',p.id).set({cost:num(F.cost)}));return close()}
+  const a=readStock(type,F.new);if(!a)return;
+  const id=uid();
+  send(ref('products',id).set({price:0,...x,type,qty:type==='acc'?a.n:0,imeis:a.ids,log:a.n?`+${a.n} na ${who()} ${day()}`:''}));
+  if(owner())send(ref('costs',id).set({cost:num(F.cost)}));
+  close()}})
+}
+function readStock(type,v){
+ if(type==='acc')return {n:num(v),ids:[]};
+ const ids=String(v||'').split(/[\s,]+/).filter(Boolean);
+ const used=new Set(D.p.flatMap(p=>p.imeis));
+ for(const i of ids){if(!/^\d{14,16}$/.test(i)){toast('IMEI si sahihi: '+i);return null}if(used.has(i)){toast('IMEI imejirudia: '+i);return null}used.add(i)}
+ return {n:ids.length,ids}
+}
+
+/* mauzo na quote */
+function startCart(m,q){
+ mode=m;fromQ=q||null;cart=q?q.items.map(i=>({...i,imei:''})):[];
+ const d=new Date();d.setDate(d.getDate()+7);
+ F={cust:q?q.cust:'',phone:q?q.phone:'',disc:q?q.disc:'',method:'Taslimu',paid:'',due:'',until:day(d),pick:''};
+ open({title:m==='sale'?'Mauzo mapya':'Quote mpya',body:cartBody,ok:finish})
+}
+const sum=()=>cart.reduce((a,i)=>a+i.price*i.qty,0);
+const net=()=>Math.max(0,sum()-num(F.disc));
+const leftText=()=>{const had=fromQ?dep(fromQ):0;if(mode==='sale'&&F.method!=='Deni')return had?'Anatakiwa kulipa sasa: '+tsh(Math.max(0,net()-had)):'';return 'Anabaki kudaiwa: '+tsh(Math.max(0,net()-had-num(F.paid)))};
+function cartBody(){
+ const avail=D.p.filter(p=>p.price&&(mode==='quote'||qty(p)>0));
+ return sel('pick','Ongeza bidhaa',[['','Chagua…'],...avail.map(p=>[p.id,`${pname(p)} · ${tsh(p.price)} (${qty(p)})`])])+
+ (avail.length?'':'<p class="warn">Hakuna bidhaa yenye bei na stoku.</p>')+
+ `<div style="margin-top:10px">`+cart.map((c,k)=>{const p=prod(c.pid);const phone=p&&p.type==='simu';const taken=cart.filter((o,j)=>j!==k).map(o=>o.imei);
+ return `<div class="card"><div class="row"><b>${esc(c.name)}</b><b>${tsh(c.price*c.qty)}</b></div>${phone&&mode==='sale'?`<label for="im${k}">IMEI</label><select id="im${k}" data-imei="${k}"><option value="">Chagua IMEI…</option>${p.imeis.filter(i=>!taken.includes(i)).map(i=>`<option ${c.imei===i?'selected':''}>${i}</option>`).join('')}</select>`:''}<div class="acts">${phone&&mode==='sale'?'':btn('less','−',k)+`<span style="align-self:center">${c.qty}</span>`+btn('more','+',k)}${btn('rm','Ondoa',k,'del')}</div></div>`}).join('')+'</div>'+
+ custPick()+inp('cust','Jina la mteja')+inp('phone','Namba ya simu','type="tel"')+inp('disc','Punguzo (TSh)','inputmode="numeric"')+
+ (mode==='quote'?inp('until','Quote inaisha','type="date"')+inp('paid','Amelipa sasa (TSh), acha wazi kama hajalipa','inputmode="numeric"'):(fromQ&&dep(fromQ)?`<p>Alishalipa kwenye quote: <b>${tsh(dep(fromQ))}</b></p>`:'')+sel('method','Malipo',['Taslimu','Pesa za simu','Benki','Deni'].map(x=>[x,x]))+(F.method==='Deni'?inp('paid',fromQ&&dep(fromQ)?'Anaongeza sasa (TSh)':'Amelipa sasa (TSh)','inputmode="numeric"')+inp('due','Tarehe ya kumalizia','type="date"'):''))+
+ `<div class="card" style="margin-top:12px"><div class="mut">Jumla</div><div class="big" id="total">${tsh(net())}</div><div id="left">${leftText()}</div></div>`+btn('ok',mode==='sale'?'Kamilisha mauzo':'Hifadhi quote','','pri')
+}
+async function finish(){
+ if(!cart.length)return toast('Ongeza bidhaa kwanza');
+ if(num(F.disc)>sum())return toast('Punguzo limezidi jumla');
+ const sale=mode==='sale',id=uid(),base={date:Date.now(),by:who(),cust:F.cust.trim(),phone:F.phone.trim(),disc:num(F.disc),total:net()};
+ const items=cart.map(c=>({...c})),qid=fromQ&&fromQ.id;let out;
+ const ok=await tx(async t=>{
+  const cnt=await t.get(ref('meta','counter')),n=(cnt.exists?cnt.data().n:0)+1;
+  if(!sale){const a=num(F.paid);if(a>base.total)stop('Kiasi kimezidi jumla');
+   if(a&&(!base.cust||!base.phone))stop('Andika jina na namba ya mteja aliyelipa');
+   out={...base,n,until:F.until,items,done:false,pays:a?[{d:day(),a,by:who()}]:[]};
+   t.set(ref('meta','counter'),{n});t.set(ref('quotes',id),out);return}
+  let q=null;if(qid){const d=await t.get(ref('quotes',qid));if(!d.exists||d.data().done)stop('Quote hii imeshauzwa au imefutwa');q=d.data()}
+  const had=q?dep(q):0,debt=F.method==='Deni';
+  if(had>base.total)stop('Jumla ni ndogo kuliko alichokwishalipa');
+  if(debt&&(!base.cust||!base.phone))stop('Deni linahitaji jina na namba ya mteja');
+  if(debt&&had+num(F.paid)>=base.total)stop('Amelipa yote, chagua njia nyingine ya malipo');
+  const stock={},done=[];
+  for(const c of items){if(!stock[c.pid]){const d=await t.get(ref('products',c.pid));if(!d.exists)stop(c.name+' haipo tena');stock[c.pid]=d.data();stock[c.pid].imeis=[...stock[c.pid].imeis]}
+   const p=stock[c.pid];
+   if(p.type==='simu'){const k=p.imeis.indexOf(c.imei);if(k<0)stop('Chagua IMEI ya '+c.name);p.imeis.splice(k,1)}
+   else{if(p.qty<c.qty)stop('Stoku haitoshi: '+c.name);p.qty-=c.qty}
+   done.push({...c,wm:p.warranty||0})}
+  const paid=debt?had+num(F.paid):base.total,pays=q?[...(q.pays||[])]:[];
+  if(paid>had)pays.push({d:day(),a:paid-had,by:who()});
+  out={...base,n,items:done,method:F.method,paid,due:debt?F.due:'',pays};
+  t.set(ref('meta','counter'),{n});t.set(ref('sales',id),out);
+  for(const pid in stock)t.update(ref('products',pid),{qty:stock[pid].qty,imeis:stock[pid].imeis});
+  if(q)t.update(ref('quotes',qid),{done:true});
+ });
+ if(!ok)return;
+ tab=sale?'uza':'quote';(sale?showSale:showQuote)({...out,id})
+}
+const lines=x=>x.items.map(i=>`${i.name} x${i.qty} = ${tsh(i.price*i.qty)}${i.imei?'\nIMEI: '+i.imei:''}${i.wm?'\nWarranty: miezi '+i.wm:''}`).join('\n')+(x.disc?`\nPunguzo: ${tsh(x.disc)}`:'')+`\nJUMLA: ${tsh(x.total)}`;
+function shareSheet(title,text,phone){
+ let n=String(phone||'').replace(/\D/g,'');if(n.startsWith('0'))n='255'+n.slice(1);
+ open({title,text,body:()=>`<div class="card"><pre id="txt">${esc(text)}</pre></div><div class="acts"><a class="btn pri" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(text)}">Tuma WhatsApp</a>${btn('copy','Nakili')}</div>`})
+}
+const head='WECCY PHONES & ACCESSORIES\n';
+const showSale=s=>shareSheet('Risiti',head+`RISITI #${s.n} · ${day(s.date)}\nMteja: ${s.cust||'-'}\nMuuzaji: ${s.by}\n\n${lines(s)}\nAmelipa: ${tsh(s.paid)}${bal(s)>0?'\nDENI: '+tsh(bal(s)):''}${(s.pays||[]).length?'\n\nMalipo:\n'+s.pays.map(p=>`${p.d}: ${tsh(p.a)} (${p.by})`).join('\n'):''}\n\nAsante!`,s.phone);
+const showQuote=q=>shareSheet('Quote',head+`QUOTE Q${q.n} · ${day(q.date)}\nMteja: ${q.cust||'-'}\n\n${lines(q)}${dep(q)?'\nAmelipa: '+tsh(dep(q))+'\nANABAKI: '+tsh(q.total-dep(q)):''}\n\nBei ni halali hadi ${q.until}.`,q.phone);
+
+function payForm(col,x,left,isSale){F={amt:''};open({title:'Pokea malipo',body:()=>`<p>${esc(x.cust||'Mteja')} amebakiza <b>${tsh(left(x))}</b></p>`+inp('amt','Kiasi (TSh)','inputmode="numeric"')+`<div class="acts">${btn('ok','Hifadhi malipo','','pri')}</div>`,ok:async()=>{const a=num(F.amt);if(!a)return toast('Andika kiasi');
+ if(await tx(async t=>{const d=await t.get(ref(col,x.id));if(!d.exists)stop('Rekodi haipo tena');const y=d.data();if(a>left(y))stop('Kiasi kimezidi deni');const u={pays:[...(y.pays||[]),{d:day(),a,by:who()}]};if(isSale)u.paid=y.paid+a;t.update(ref(col,x.id),u)}))close()}})}
+const acts={
+ tab:id=>{tab=id;render();scrollTo(0,0)},close,ok:()=>view.ok(),
+ newsale:()=>startCart('sale'),newquote:()=>startCart('quote'),
+ convert:id=>startCart('sale',D.q.find(q=>q.id===id)),showq:id=>showQuote(D.q.find(q=>q.id===id)),
+ receipt:id=>showSale(D.s.find(s=>s.id===id)),
+ more:k=>{cart[k].qty++;drawSheet()},less:k=>{if(cart[k].qty>1)cart[k].qty--;drawSheet()},rm:k=>{cart.splice(k,1);drawSheet()},
+ newprod:()=>prodForm(),editprod:id=>prodForm(prod(id)),
+ addstock:id=>{const p=prod(id);F={new:''};open({title:'Ongeza stoku',body:()=>`<p><b>${esc(pname(p))}</b></p>`+(p.type==='simu'?`<label for="f_new">IMEI (moja kila mstari)</label><textarea id="f_new" data-f="new" rows="5" inputmode="numeric">${esc(F.new)}</textarea>`:inp('new','Idadi inayoingia','inputmode="numeric"'))+`<div class="acts">${btn('ok','Ongeza','','pri')}</div>`,ok:async()=>{const a=readStock(p.type,F.new);if(!a)return;if(!a.n)return toast('Andika idadi au IMEI');
+  if(await tx(async t=>{const d=await t.get(ref('products',id));if(!d.exists)stop('Bidhaa haipo tena');const x=d.data();t.update(ref('products',id),{qty:x.qty+(p.type==='acc'?a.n:0),imeis:[...x.imeis,...a.ids],log:`+${a.n} na ${who()} ${day()}`})}))close()}})},
+ delprod:id=>confirmSheet('Ufute bidhaa hii na stoku yake?',()=>{send(ref('products',id).delete())}),
+ delq:id=>{const q=D.q.find(q=>q.id===id);confirmSheet(dep(q)&&!q.done?'Quote hii ina malipo. Mrudishie mteja pesa kabla ya kuifuta. Ufute?':'Ufute quote hii?',()=>{send(ref('quotes',id).delete())})},
+ delsale:id=>confirmSheet('Ufute mauzo haya? Bidhaa zitarudi kwenye stoku. Rudisha pesa ya mteja kama alilipa.',()=>tx(async t=>{
+  const d=await t.get(ref('sales',id));if(!d.exists)return;const stock={};
+  for(const i of d.data().items){if(!(i.pid in stock)){const x=await t.get(ref('products',i.pid));stock[i.pid]=x.exists?{...x.data(),imeis:[...x.data().imeis]}:null}
+   const p=stock[i.pid];if(!p)continue;if(p.type==='simu')p.imeis.push(i.imei);else p.qty+=i.qty}
+  for(const k in stock)if(stock[k])t.update(ref('products',k),{qty:stock[k].qty,imeis:stock[k].imeis});
+  t.delete(ref('sales',id));t.delete(ref('salecosts',id))})),
+ pay:id=>payForm('sales',D.s.find(x=>x.id===id),bal,true),
+ qpay:id=>payForm('quotes',D.q.find(x=>x.id===id),q=>q.total-dep(q),false),
+ newcust:()=>{F={};open({title:'Mteja mpya',body:()=>inp('cust','Jina')+inp('phone','Namba ya simu','type="tel"')+`<div class="acts">${btn('ok','Hifadhi','','pri')}</div>`,ok:()=>{if(!String(F.cust||'').trim())return toast('Andika jina');send(ref('customers',uid()).set({name:F.cust.trim(),phone:F.phone||''}));close()}})},
+ showcust:k=>{const c=custs().find(c=>c.k===k),m=x=>ckey(x.cust,x.phone)===k;open({title:esc(c.name),body:()=>`<p class="mut">${esc(c.phone)}</p>`+([...D.s.filter(m).map(s=>`<div class="card">Risiti #${s.n} · ${day(s.date)}<br>${tsh(s.total)}${bal(s)?` · <span class="bad">deni ${tsh(bal(s))}</span>`:' · imelipwa'}</div>`),...D.q.filter(q=>m(q)&&!q.done).map(q=>`<div class="card">Quote Q${q.n}<br>${tsh(q.total)} · amelipa ${tsh(dep(q))}</div>`)].join('')||empty('Bado hana manunuzi.'))})},
+ neworder:()=>{F={};open({title:'Oda mpya',body:()=>custPick()+inp('cust','Jina la mteja')+inp('phone','Namba ya simu','type="tel"')+inp('what','Anachotaka')+`<div class="acts">${btn('ok','Hifadhi oda','','pri')}</div>`,ok:()=>{if(!F.cust||!F.what)return toast('Andika jina na anachotaka');send(ref('orders',uid()).set({date:Date.now(),by:who(),cust:F.cust,phone:F.phone||'',what:F.what}));close()}})},
+ delo:id=>{send(ref('orders',id).delete())},
+ range:id=>{range=+id;render()},
+ warranty:()=>{const i=$('imei').value.trim();let r='IMEI hii haipo kwenye rekodi.';
+  const s=D.s.find(x=>x.items.some(t=>t.imei===i));
+  if(s){const t=s.items.find(t=>t.imei===i),e=new Date(s.date);e.setMonth(e.getMonth()+t.wm);r=`${t.name}. Iliuzwa ${day(s.date)} kwa ${s.cust||'mteja'} (risiti #${s.n}). `+(!t.wm?'Haina warranty.':day(e)>=day()?`Warranty ipo hadi ${day(e)}.`:`Warranty iliisha ${day(e)}.`)}
+  else{const p=D.p.find(p=>p.imeis.includes(i));if(p)r=pname(p)+'. Bado iko stoo.'}
+  $('wres').innerHTML=`<p>${esc(r)}</p>`},
+ copy:()=>{const t=view.text;const fail=()=>{const r=document.createRange();r.selectNodeContents($('txt'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Shikilia maandishi kisha nakili')};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('Imenakiliwa'),fail):fail()},
+ role:()=>open({title:'Akaunti',body:()=>`<p>${esc(who())}<br><span class="mut">${esc(auth.currentUser.email)}</span></p>`+btn('ok','Toka (logout)','','del'),ok:()=>auth.signOut()}),
+ login:async()=>{try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('pass').value)}catch(e){toast(e.code==='auth/network-request-failed'?'Hakuna mtandao':'Email au password si sahihi')}},
+ newstaff:()=>{F={};open({title:'Ruhusu mfanyakazi',body:()=>inp('cust','Jina')+inp('email','Email yake','type="email"')+`<div class="acts">${btn('ok','Ruhusu','','pri')}</div>`,ok:()=>{const e=String(F.email||'').trim().toLowerCase();if(!F.cust||!e.includes('@'))return toast('Andika jina na email');send(ref('staff',e).set({name:F.cust.trim()}));close()}})},
+ delstaff:id=>confirmSheet('Umwondolee ruhusa mfanyakazi huyu?',()=>{send(ref('staff',id).delete())}),
+ backup:()=>shareSheet('Nakala ya data',JSON.stringify(D),''),
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b.dataset.id)});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='find'){find=t.value;$('list').innerHTML=stockList()}
+ if(t.dataset.f){F[t.dataset.f]=t.value;if($('total')){$('total').textContent=tsh(net());$('left').textContent=leftText()}}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.imei)cart[t.dataset.imei].imei=t.value,drawSheet();
+ const k=t.dataset.f;
+ if(k==='pick'&&t.value){const p=prod(t.value),had=cart.find(c=>c.pid===p.id);
+  if(had&&(p.type!=='simu'||mode==='quote'))had.qty++;else cart.push({pid:p.id,name:pname(p),price:p.price,qty:1,imei:''});F.pick='';drawSheet()}
+ if(k==='who'&&t.value){const c=custs().find(c=>c.k===t.value);F.cust=c.name;F.phone=c.phone;drawSheet()}
+ if(k==='method'||k==='type')drawSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pass')acts.login()});
+
+function paint(){const a=document.activeElement;if(a&&a.id==='find'){$('list').innerHTML=stockList();return}if(a&&a.id==='imei')return;render()}
+function freeze(){if(!D.boss)return;D.s.forEach(s=>{if(!(s.id in D.sc)&&s.items.every(i=>costOf(i.pid))){const c=s.items.reduce((a,i)=>a+costOf(i.pid)*i.qty,0);D.sc[s.id]=c;send(ref('salecosts',s.id).set({c}))}})}
+function watch(col,apply){subs.push(db.collection(col).onSnapshot(q=>{apply(q.docs.map(d=>({...d.data(),id:d.id})));paint()},fail))}
+function login(msg){$('nav').innerHTML='';$('who').hidden=true;$('sheet').hidden=true;
+ $('main').innerHTML=`<div class="card">${msg?`<p class="bad">${msg}</p>`:''}<label for="email">Email</label><input id="email" type="email" autocomplete="username"><label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password"><div class="acts">${btn('login','Ingia','','pri')}</div></div>`}
+let note='';
+auth.onAuthStateChanged(async u=>{
+ subs.forEach(f=>f());subs=[];D=blank();cart=[];tab='uza';
+ if(!u){login(note);note='';return}
+ $('main').innerHTML=empty('Inafungua…');
+ try{
+  const me=await ref('staff',u.email.toLowerCase()).get();
+  if(me.exists)D.staff=me.data().name;else{await db.collection('costs').get();D.boss=true}
+ }catch(e){note=e.code==='permission-denied'?'Akaunti hii haijaruhusiwa. Ongea na mmiliki.':'Imeshindikana kuunganisha. Angalia mtandao kisha ingia tena.';return auth.signOut()}
+ $('who').hidden=false;
+ const byDate=a=>a.sort((x,y)=>x.date-y.date);
+ watch('products',a=>D.p=a);watch('sales',a=>{D.s=byDate(a);freeze()});watch('quotes',a=>D.q=byDate(a));watch('orders',a=>D.o=byDate(a));watch('customers',a=>D.c=a);
+ if(D.boss){watch('staff',a=>D.st=a);watch('salecosts',a=>a.forEach(x=>D.sc[x.id]=x.c));watch('costs',a=>{D.cost={};a.forEach(x=>D.cost[x.id]=x.cost);freeze()})}
+ paint()});
+</script>
+
+</body>
+</html>
